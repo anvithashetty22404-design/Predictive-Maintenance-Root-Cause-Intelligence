@@ -1,0 +1,191 @@
+{
+    "project": "Predictive Maintenance and Root-Cause Intelligence",
+    "analyses": {
+        "engine_health": {
+            "data_source": "NASA C-MAPSS",
+            "prediction_type": "Remaining Useful Life and Engine Health",
+            "results": {
+                "Predicted_RUL": 134.59,
+                "Anomaly_Status": "Normal",
+                "Anomaly_Score": 0.14,
+                "Health_Status": "Healthy",
+                "Top_Influential_Sensors": [
+                    {
+                        "Sensor": "sensor11",
+                        "Importance": 0.45919701372921173,
+                        "Contribution": -12.35711266001527
+                    },
+                    {
+                        "Sensor": "sensor14",
+                        "Importance": 0.42378333549794267,
+                        "Contribution": 12.695312644690212
+                    },
+                    {
+                        "Sensor": "sensor4",
+                        "Importance": 0.4036409830113732,
+                        "Contribution": -11.742719155445592
+                    },
+                    {
+                        "Sensor": "sensor20",
+                        "Importance": 0.3461694009804864,
+                        "Contribution": -7.871044600331594
+                    },
+                    {
+                        "Sensor": "sensor9",
+                        "Importance": 0.2904441168909432,
+                        "Contribution": 7.639666114043961
+                    }
+                ]
+            }
+        },
+        "failure_prediction": {
+            "data_source": "AI4I",
+            "prediction_type": "Machine Failure",
+            "total_records": 10,
+            "predicted_failures": 10,
+            "predicted_normal": 0,
+            "failure_results": [
+                {
+                    "Failure_Probability": 0.9880522537160503,
+                    "Failure_Prediction": "Failure",
+                    "TWF_Probability": 0.0,
+                    "TWF_Prediction": false,
+                    "HDF_Probability": 0.0,
+                    "HDF_Prediction": false,
+                    "PWF_Probability": 0.87,
+                    "PWF_Prediction": true,
+                    "OSF_Probability": 0.0,
+                    "OSF_Prediction": false,
+                    "RNF_Probability": NaN,
+                    "RNF_Prediction": false
+                },
+                {
+                    "Failure_Probability": 0.9977277988529958,
+                    "Failure_Prediction": "Failure",
+                    "TWF_Probability": 0.006666666666666667,
+                    "TWF_Prediction": false,
+                    "HDF_Probability": 0.0,
+                    "HDF_Prediction": false,
+                    "PWF_Probability": 0.84309002500499,
+                    "PWF_Prediction": true,
+                    "OSF_Probability": 0.8028042390989282,
+                    "OSF_Prediction": true,
+                    "RNF_Probability": NaN,
+                    "RNF_Prediction": false
+                },
+                {
+                    "Failure_Probability": 0.9015694228835444,
+                    "Failure_Prediction": "Failure",
+                    "TWF_Probability": 0.6721715400705379,
+                    "TWF_Prediction": true,
+                    "HDF_Probability": 0.0,
+                    "HDF_Prediction": false,
+                    "PWF_Probability": 0.0,
+                    "PWF_Prediction": false,
+                    "OSF_Probability": 0.0,
+                    "OSF_Prediction": false,
+                    "RNF_Probability": NaN,
+                    "RNF_Prediction": false
+                },
+                {
+                    "Failure_Probability": 0.9981194351959073,
+                    "Failure_Prediction": "Failure",
+                    "TWF_Probability": 0.0033333333333333335,
+                    "TWF_Prediction": false,
+                    "HDF_Probability": 0.0,
+                    "HDF_Prediction": false,
+                    "PWF_Probability": 0.0033333333333333335,
+                    "PWF_Prediction": false,
+                    "OSF_Probability": 0.9296277828934436,
+                    "OSF_Prediction": true,
+                    "RNF_Probability": NaN,
+                    "RNF_Prediction": false
+                },
+                {
+                    "Failure_Probability": 0.983225279793387,
+                    "Failure_Prediction": "Failure",
+                    "TWF_Probability": 0.006071806355654714,
+                    "TWF_Prediction": false,
+                    "HDF_Probability": 0.0,
+                    "HDF_Prediction": false,
+                    "PWF_Probability": 0.0,
+                    "PWF_Prediction": false,
+                    "OSF_Probability": 0.7762211520371468,
+                    "OSF_Prediction": true,
+                    "RNF_Probability": NaN,
+                    "RNF_Prediction": false
+                },
+                {
+                    "Failure_Probability": 0.9939085826590199,
+                    "Failure_Prediction": "Failure",
+                    "TWF_Probability": 0.0,
+                    "TWF_Prediction": false,
+                    "HDF_Probability": 0.0,
+                    "HDF_Prediction": false,
+                    "PWF_Probability": 0.8228905899086411,
+                    "PWF_Prediction": true,
+                    "OSF_Probability": 0.0033333333333333335,
+                    "OSF_Prediction": false,
+                    "RNF_Probability": NaN,
+                    "RNF_Prediction": false
+                },
+                {
+                    "Failure_Probability": 0.8461435154551109,
+                    "Failure_Prediction": "Failure",
+                    "TWF_Probability": 0.0,
+                    "TWF_Prediction": false,
+                    "HDF_Probability": 0.0,
+                    "HDF_Prediction": false,
+                    "PWF_Probability": 0.8033333333333333,
+                    "PWF_Prediction": true,
+                    "OSF_Probability": 0.0,
+                    "OSF_Prediction": false,
+                    "RNF_Probability": NaN,
+                    "RNF_Prediction": false
+                },
+                {
+                    "Failure_Probability": 0.957220652159747,
+                    "Failure_Prediction": "Failure",
+                    "TWF_Probability": 0.0,
+                    "TWF_Prediction": false,
+                    "HDF_Probability": 0.0,
+                    "HDF_Prediction": false,
+                    "PWF_Probability": 0.6732710936866931,
+                    "PWF_Prediction": true,
+                    "OSF_Probability": 0.0,
+                    "OSF_Prediction": false,
+                    "RNF_Probability": NaN,
+                    "RNF_Prediction": false
+                },
+                {
+                    "Failure_Probability": 0.91665617082424,
+                    "Failure_Prediction": "Failure",
+                    "TWF_Probability": 0.0,
+                    "TWF_Prediction": false,
+                    "HDF_Probability": 0.0,
+                    "HDF_Prediction": false,
+                    "PWF_Probability": 0.01984238973080912,
+                    "PWF_Prediction": false,
+                    "OSF_Probability": 0.7121930860976726,
+                    "OSF_Prediction": true,
+                    "RNF_Probability": NaN,
+                    "RNF_Prediction": false
+                },
+                {
+                    "Failure_Probability": 0.9947440971355617,
+                    "Failure_Prediction": "Failure",
+                    "TWF_Probability": 0.006145480225988701,
+                    "TWF_Prediction": false,
+                    "HDF_Probability": 0.0,
+                    "HDF_Prediction": false,
+                    "PWF_Probability": 0.0033333333333333335,
+                    "PWF_Prediction": false,
+                    "OSF_Probability": 0.8256504288615674,
+                    "OSF_Prediction": true,
+                    "RNF_Probability": NaN,
+                    "RNF_Prediction": false
+                }
+            ]
+        }
+    }
+}
