@@ -1,0 +1,15 @@
+{
+    "project": "Predictive Maintenance and Root-Cause Intelligence",
+    "test_status": "PASSED",
+    "NASA_CMAPSS": {
+        "Predicted_RUL": 5.05,
+        "Anomaly_Status": "Anomaly",
+        "Anomaly_Score": -0.0631,
+        "Health_Status": "Needs Attention"
+    },
+    "AI4I": {
+        "Actual_Failures": 10,
+        "Predicted_Failures": 10,
+        "Predicted_Normal": 0
+    }
+}

@@ -1,0 +1,25 @@
+{
+    "features": [
+        "Air temperature [K]",
+        "Process temperature [K]",
+        "Rotational speed [rpm]",
+        "Torque [Nm]",
+        "Tool wear [min]",
+        "Type_H",
+        "Type_L",
+        "Type_M"
+    ],
+    "failure_threshold": 0.3023,
+    "failure_type_thresholds": {
+        "TWF": 0.023333333333333334,
+        "HDF": 0.6340098365380363,
+        "PWF": 0.15666666666666668,
+        "OSF": 0.3566336918688336,
+        "RNF": null
+    },
+    "disabled_failure_types": [
+        "RNF"
+    ],
+    "primary_failure_model": "ai4i_hist_gradient_boosting.pkl",
+    "baseline_failure_model": "ai4i_failure_classifier.pkl"
+}
