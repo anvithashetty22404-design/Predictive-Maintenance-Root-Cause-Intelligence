@@ -1,4 +1,3 @@
-
 import sys
 import json
 from pathlib import Path
@@ -13,6 +12,47 @@ from src.unified_pipeline import generate_machine_health_report
 from src.engine_health import SENSOR_COLUMNS as NASA_SENSOR_COLUMNS
 from src.predict_failure import SENSOR_COLUMNS as AI4I_SENSOR_COLUMNS
 
+
+def map_csv_columns(data, required_columns, key_prefix):
+    """Let users map their CSV headers to the model's expected input names."""
+    if data.empty:
+        st.error("Uploaded CSV is empty.")
+        return None
+
+    if len(data.columns) < len(required_columns):
+        st.error(
+            f"This CSV has {len(data.columns)} columns, but "
+            f"{len(required_columns)} input columns are required."
+        )
+        return None
+
+    mapping = {}
+
+    with st.expander("Map uploaded CSV columns to model inputs", expanded=True):
+        st.caption(
+            "Select the uploaded column that represents each required model input. "
+            "Match the measurement meaning and units, not just the column name."
+        )
+
+        columns = list(data.columns)
+
+        for target in required_columns:
+            default_index = columns.index(target) if target in columns else 0
+
+            mapping[target] = st.selectbox(
+                f"CSV column for: {target}",
+                options=columns,
+                index=default_index,
+                key=f"{key_prefix}_{target}"
+            )
+
+    if len(set(mapping.values())) != len(mapping):
+        st.error("Each model input must be mapped to a different CSV column.")
+        return None
+
+    return mapping
+
+
 st.set_page_config(
     page_title="Predictive Maintenance Intelligence",
     page_icon="🏭",
@@ -26,9 +66,10 @@ st.markdown(
 )
 
 st.info(
-    "This application supports two separate benchmark datasets: "
+    "This application supports two separate benchmark pipelines: "
     "NASA C-MAPSS and AI4I 2020. Their predictions are not measurements "
-    "from the same physical machine."
+    "from the same physical machine. Uploaded CSV files may use different "
+    "column names, but their measurements and units must match the selected model."
 )
 
 if "cmapss_analysis" not in st.session_state:
@@ -52,14 +93,21 @@ with tab_nasa:
 
     st.write(
         "Upload a CSV containing exactly 30 consecutive sensor readings "
-        "for one engine."
+        "for one engine. The CSV column names can differ if you map them "
+        "to the required model inputs below."
     )
 
-    st.caption("Required sensor columns:")
+    st.caption("Required model sensor inputs:")
     st.code(", ".join(NASA_SENSOR_COLUMNS))
 
+    st.warning(
+        "Use 30 consecutive readings from the same engine, in chronological "
+        "order. Sensor values must use units and definitions compatible with "
+        "the NASA model's training data."
+    )
+
     nasa_file = st.file_uploader(
-        "Upload NASA sensor CSV",
+        "Upload NASA-compatible engine sensor CSV",
         type=["csv"],
         key="nasa_upload"
     )
@@ -71,47 +119,53 @@ with tab_nasa:
             st.write("Uploaded data preview")
             st.dataframe(nasa_data.head(), use_container_width=True)
 
-            missing = [
-                col for col in NASA_SENSOR_COLUMNS
-                if col not in nasa_data.columns
-            ]
-
-            if missing:
-                st.error(f"Missing required sensor columns: {missing}")
-
-            elif len(nasa_data) != 30:
+            if len(nasa_data) != 30:
                 st.error(
                     f"Exactly 30 readings are required. "
                     f"Your file contains {len(nasa_data)} rows."
                 )
-
             else:
-                st.success("CSV structure and row count are valid.")
+                mapping = map_csv_columns(
+                    nasa_data,
+                    NASA_SENSOR_COLUMNS,
+                    "nasa"
+                )
 
-                if st.button(
-                    "Analyze Engine Health",
-                    key="analyze_nasa",
-                    type="primary"
-                ):
-                    try:
-                        sensor_data = nasa_data[NASA_SENSOR_COLUMNS].copy()
+                if mapping is not None:
+                    sensor_data = nasa_data[
+                        [mapping[col] for col in NASA_SENSOR_COLUMNS]
+                    ].copy()
+                    sensor_data.columns = NASA_SENSOR_COLUMNS
 
-                        for col in NASA_SENSOR_COLUMNS:
-                            sensor_data[col] = pd.to_numeric(
-                                sensor_data[col], errors="coerce"
-                            )
-
-                        report = generate_machine_health_report(
-                            cmapss_data=sensor_data
+                    for col in NASA_SENSOR_COLUMNS:
+                        sensor_data[col] = pd.to_numeric(
+                            sensor_data[col], errors="coerce"
                         )
 
-                        analysis = report["analyses"]["engine_health"]
-                        st.session_state.cmapss_analysis = analysis
+                    if sensor_data.isnull().any().any():
+                        st.error(
+                            "The selected sensor columns contain missing or "
+                            "non-numeric values. Correct the CSV and upload it again."
+                        )
+                    else:
+                        st.success("CSV mapping and data validation passed.")
 
-                        st.success("NASA analysis completed!")
+                        if st.button(
+                            "Analyze Engine Health",
+                            key="analyze_nasa",
+                            type="primary"
+                        ):
+                            try:
+                                report = generate_machine_health_report(
+                                    cmapss_data=sensor_data
+                                )
 
-                    except Exception as e:
-                        st.error(f"NASA analysis failed: {e}")
+                                analysis = report["analyses"]["engine_health"]
+                                st.session_state.cmapss_analysis = analysis
+                                st.success("NASA analysis completed!")
+
+                            except Exception as e:
+                                st.error(f"NASA analysis failed: {e}")
 
         except Exception as e:
             st.error(f"Could not read CSV: {e}")
@@ -141,10 +195,7 @@ with tab_nasa:
             results["Health_Status"]
         )
 
-        st.write(
-            "Anomaly Score:",
-            results["Anomaly_Score"]
-        )
+        st.write("Anomaly Score:", results["Anomaly_Score"])
 
         st.subheader("Top Influential Sensors")
 
@@ -174,16 +225,23 @@ with tab_ai4i:
 
     st.write(
         "Upload machine operating data to predict failure probability "
-        "and possible failure types."
+        "and possible failure types. CSV headers can differ if you map "
+        "each column to the required model input."
     )
 
-    st.caption("Required machine type values: H, L or M.")
+    required_ai4i_columns = ["Type"] + AI4I_SENSOR_COLUMNS
 
-    st.caption("Required sensor columns:")
-    st.code(", ".join(AI4I_SENSOR_COLUMNS))
+    st.caption("Required model inputs:")
+    st.code(", ".join(required_ai4i_columns))
+
+    st.warning(
+        "This model was trained on AI4I 2020 feature definitions. "
+        "Use compatible measurements and units. Mapping a different column "
+        "name does not make an unrelated sensor measurement compatible."
+    )
 
     ai4i_file = st.file_uploader(
-        "Upload AI4I machine CSV",
+        "Upload AI4I-compatible machine CSV",
         type=["csv"],
         key="ai4i_upload"
     )
@@ -195,42 +253,66 @@ with tab_ai4i:
             st.write("Uploaded data preview")
             st.dataframe(ai4i_data.head(), use_container_width=True)
 
-            required = ["Type"] + AI4I_SENSOR_COLUMNS
-            missing = [
-                col for col in required
-                if col not in ai4i_data.columns
-            ]
-
-            if missing:
-                st.error(f"Missing required columns: {missing}")
-
-            elif ai4i_data.empty:
+            if ai4i_data.empty:
                 st.error("Uploaded CSV is empty.")
-
             else:
-                st.success(
-                    f"CSV contains {len(ai4i_data)} machine records."
+                mapping = map_csv_columns(
+                    ai4i_data,
+                    required_ai4i_columns,
+                    "ai4i"
                 )
 
-                if st.button(
-                    "Predict Machine Failures",
-                    key="analyze_ai4i",
-                    type="primary"
-                ):
-                    try:
-                        machine_data = ai4i_data[required].copy()
+                if mapping is not None:
+                    machine_data = ai4i_data[
+                        [mapping[col] for col in required_ai4i_columns]
+                    ].copy()
+                    machine_data.columns = required_ai4i_columns
 
-                        report = generate_machine_health_report(
-                            ai4i_data=machine_data
+                    for col in AI4I_SENSOR_COLUMNS:
+                        machine_data[col] = pd.to_numeric(
+                            machine_data[col], errors="coerce"
                         )
 
-                        analysis = report["analyses"]["failure_prediction"]
-                        st.session_state.ai4i_analysis = analysis
+                    machine_data["Type"] = (
+                        machine_data["Type"]
+                        .astype(str)
+                        .str.strip()
+                        .str.upper()
+                    )
 
-                        st.success("AI4I analysis completed!")
+                    invalid_type = ~machine_data["Type"].isin(["H", "L", "M"])
+                    if invalid_type.any():
+                        st.error(
+                            "Machine Type must contain only H, L or M. "
+                            "Check the selected Type column."
+                        )
+                    elif machine_data[AI4I_SENSOR_COLUMNS].isnull().any().any():
+                        st.error(
+                            "The selected sensor columns contain missing or "
+                            "non-numeric values. Correct the CSV and upload it again."
+                        )
+                    else:
+                        st.success(
+                            f"CSV mapping and validation passed: "
+                            f"{len(machine_data)} machine records."
+                        )
 
-                    except Exception as e:
-                        st.error(f"AI4I prediction failed: {e}")
+                        if st.button(
+                            "Predict Machine Failures",
+                            key="analyze_ai4i",
+                            type="primary"
+                        ):
+                            try:
+                                report = generate_machine_health_report(
+                                    ai4i_data=machine_data
+                                )
+
+                                analysis = report["analyses"]["failure_prediction"]
+                                st.session_state.ai4i_analysis = analysis
+                                st.success("AI4I analysis completed!")
+
+                            except Exception as e:
+                                st.error(f"AI4I prediction failed: {e}")
 
         except Exception as e:
             st.error(f"Could not read CSV: {e}")
@@ -252,14 +334,10 @@ with tab_ai4i:
         col3.metric("Predicted Normal", ai4i_result["predicted_normal"])
 
         st.subheader("Failure Predictions")
-
         st.dataframe(predictions, use_container_width=True)
 
         st.subheader("Failure Probability Distribution")
-
-        st.bar_chart(
-            predictions["Failure_Probability"]
-        )
+        st.bar_chart(predictions["Failure_Probability"])
 
         csv_output = predictions.to_csv(index=False).encode("utf-8")
 
@@ -295,7 +373,6 @@ with tab_report:
         st.info(
             "Run at least one dataset analysis to generate a report."
         )
-
     else:
         unified_report = {
             "project": (
