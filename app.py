@@ -66,10 +66,11 @@ st.markdown(
 )
 
 st.info(
-    "This application supports two separate benchmark pipelines: "
-    "NASA C-MAPSS and AI4I 2020. Their predictions are not measurements "
-    "from the same physical machine. Uploaded CSV files may use different "
-    "column names, but their measurements and units must match the selected model."
+    "This application supports three separate workflows: NASA C-MAPSS, "
+    "AI4I 2020 and Custom Industrial Dataset analysis. NASA and AI4I "
+    "use their own trained benchmark models. The custom workflow accepts "
+    "industrial CSV files with numeric sensor columns. Predictions depend "
+    "on compatible measurements, data quality and the selected analysis mode."
 )
 
 if "cmapss_analysis" not in st.session_state:
@@ -78,9 +79,13 @@ if "cmapss_analysis" not in st.session_state:
 if "ai4i_analysis" not in st.session_state:
     st.session_state.ai4i_analysis = None
 
-tab_nasa, tab_ai4i, tab_report = st.tabs([
+if "custom_analysis" not in st.session_state:
+    st.session_state.custom_analysis = None
+
+tab_nasa, tab_ai4i, tab_custom, tab_report = st.tabs([
     "🚀 NASA C-MAPSS",
     "⚙️ AI4I 2020",
+    "🏭 Custom Industrial Data",
     "📊 Unified Report"
 ])
 
@@ -349,6 +354,279 @@ with tab_ai4i:
         )
 
 
+
+# --------------------------------------------------
+# CUSTOM INDUSTRIAL DATASET
+# --------------------------------------------------
+
+with tab_custom:
+    st.header("Custom Industrial Dataset Analysis")
+
+    st.write(
+        "Upload your own industrial machine sensor CSV. "
+        "Choose the sensor columns and optionally provide a failure "
+        "label, machine ID or timestamp."
+    )
+
+    st.info(
+        "With a labelled dataset, the application trains and evaluates "
+        "a failure prediction model using a held-out test split. "
+        "Without labels, it performs anomaly detection only."
+    )
+
+    st.warning(
+        "Anomaly scores are not failure probabilities. "
+        "Without actual failure labels, predictive accuracy cannot be measured. "
+        "Sensor values must be meaningful numeric measurements."
+    )
+
+    custom_file = st.file_uploader(
+        "Upload industrial machine CSV",
+        type=["csv"],
+        key="custom_industrial_upload"
+    )
+
+    if custom_file is not None:
+        try:
+            custom_data = pd.read_csv(custom_file)
+
+            st.subheader("Uploaded Dataset")
+            st.write(
+                f"Rows: {len(custom_data):,} | "
+                f"Columns: {len(custom_data.columns)}"
+            )
+            st.dataframe(
+                custom_data.head(),
+                use_container_width=True
+            )
+
+            if custom_data.empty:
+                st.error("Uploaded CSV is empty.")
+
+            elif custom_data.columns.duplicated().any():
+                st.error("Duplicate column names are not allowed.")
+
+            else:
+                columns = list(custom_data.columns)
+
+                st.subheader("Configure Dataset Columns")
+
+                label_column = st.selectbox(
+                    "Failure label / target column (optional)",
+                    options=[None] + columns,
+                    format_func=lambda x: (
+                        "No target - anomaly detection"
+                        if x is None else str(x)
+                    ),
+                    key="custom_label_column"
+                )
+
+                id_column = st.selectbox(
+                    "Machine ID column (optional)",
+                    options=[None] + columns,
+                    format_func=lambda x: (
+                        "Not available" if x is None else str(x)
+                    ),
+                    key="custom_id_column"
+                )
+
+                timestamp_column = st.selectbox(
+                    "Timestamp column (optional)",
+                    options=[None] + columns,
+                    format_func=lambda x: (
+                        "Not available" if x is None else str(x)
+                    ),
+                    key="custom_timestamp_column"
+                )
+
+                excluded = {
+                    c for c in [
+                        label_column,
+                        id_column,
+                        timestamp_column
+                    ]
+                    if c is not None
+                }
+
+                numeric_candidates = [
+                    c for c in custom_data.select_dtypes(
+                        include="number"
+                    ).columns
+                    if c not in excluded
+                ]
+
+                sensor_columns = st.multiselect(
+                    "Select numeric sensor columns",
+                    options=numeric_candidates,
+                    default=numeric_candidates,
+                    key="custom_sensor_columns"
+                )
+
+                if len(custom_data) > 200000:
+                    st.warning(
+                        "This custom pipeline supports up to 200,000 "
+                        "model rows. Aggregate large time-series datasets "
+                        "before analysis."
+                    )
+
+                st.caption(
+                    "ID, timestamp and target columns are excluded "
+                    "from sensor inputs."
+                )
+
+                if st.button(
+                    "Analyze Custom Industrial Dataset",
+                    key="analyze_custom",
+                    type="primary"
+                ):
+                    if not sensor_columns:
+                        st.error(
+                            "Select at least one numeric sensor column."
+                        )
+
+                    elif len(custom_data) > 200000:
+                        st.error(
+                            "Dataset exceeds the current 200,000-row limit."
+                        )
+
+                    else:
+                        try:
+                            report = generate_machine_health_report(
+                                custom_data=custom_data,
+                                custom_sensor_columns=sensor_columns,
+                                custom_label_column=label_column,
+                                custom_id_column=id_column,
+                                custom_timestamp_column=timestamp_column
+                            )
+
+                            st.session_state.custom_analysis = (
+                                report["analyses"]["custom_industrial"]
+                            )
+
+                            st.success(
+                                "Custom industrial analysis completed!"
+                            )
+
+                        except Exception as e:
+                            st.error(
+                                f"Custom dataset analysis failed: {e}"
+                            )
+
+        except Exception as e:
+            st.error(f"Could not read CSV: {e}")
+
+    # Display the saved custom analysis
+    custom_result = st.session_state.custom_analysis
+
+    if custom_result is not None:
+        st.divider()
+        st.subheader("Custom Industrial Analysis Results")
+
+        st.write("Analysis mode:", custom_result["mode"])
+        st.metric(
+            "Total Records",
+            custom_result["total_records"]
+        )
+
+        st.write(
+            "Sensors used:",
+            ", ".join(custom_result["sensor_columns_used"])
+        )
+
+        if custom_result["constant_columns_removed"]:
+            st.write(
+                "Constant columns removed:",
+                ", ".join(custom_result["constant_columns_removed"])
+            )
+
+        if custom_result["mode"] == "Unlabelled anomaly detection":
+
+            col1, col2 = st.columns(2)
+
+            col1.metric(
+                "Anomalies Detected",
+                custom_result["anomalies_detected"]
+            )
+
+            col2.metric(
+                "Normal Records",
+                custom_result["normal_records"]
+            )
+
+            st.info(custom_result["important_note"])
+
+        else:
+            st.subheader("Held-out Test Performance")
+
+            metrics = custom_result["metrics"]
+
+            col1, col2, col3 = st.columns(3)
+
+            col1.metric("Accuracy", metrics["accuracy"])
+            col2.metric("Precision", metrics["precision"])
+            col3.metric("Recall", metrics["recall"])
+
+            col4, col5 = st.columns(2)
+
+            col4.metric("F1 Score", metrics["f1_score"])
+            col5.metric("PR-AUC", metrics["pr_auc"])
+
+            st.write(
+                "ROC-AUC:",
+                metrics["roc_auc"]
+            )
+
+            st.write(
+                "Evaluation method:",
+                custom_result["split_method"]
+            )
+
+            st.write(
+                "Training records:",
+                custom_result["training_records"]
+            )
+
+            st.write(
+                "Testing records:",
+                custom_result["testing_records"]
+            )
+
+            st.subheader("Confusion Matrix")
+
+            confusion = pd.DataFrame(
+                metrics["confusion_matrix"],
+                index=["Actual Normal", "Actual Failure"],
+                columns=["Predicted Normal", "Predicted Failure"]
+            )
+
+            st.dataframe(confusion, use_container_width=True)
+
+            st.info(custom_result["important_note"])
+
+        st.subheader("Prediction Results")
+
+        custom_predictions = pd.DataFrame(
+            custom_result["prediction_preview"]
+        )
+
+        st.dataframe(
+            custom_predictions,
+            use_container_width=True
+        )
+
+        custom_csv = custom_predictions.to_csv(
+            index=False
+        ).encode("utf-8")
+
+        st.download_button(
+            "Download Custom Prediction CSV",
+            data=custom_csv,
+            file_name="custom_industrial_predictions.csv",
+            mime="text/csv",
+            key="download_custom_predictions"
+        )
+
+
 # --------------------------------------------------
 # UNIFIED REPORT
 # --------------------------------------------------
@@ -368,6 +646,9 @@ with tab_report:
 
     if st.session_state.ai4i_analysis is not None:
         analyses["failure_prediction"] = st.session_state.ai4i_analysis
+
+    if st.session_state.custom_analysis is not None:
+        analyses["custom_industrial"] = st.session_state.custom_analysis
 
     if not analyses:
         st.info(
@@ -400,5 +681,5 @@ st.divider()
 
 st.caption(
     "Predictive Maintenance & Root-Cause Intelligence | "
-    "NASA C-MAPSS + AI4I 2020"
+    "NASA C-MAPSS + AI4I 2020 + Custom Industrial Dataset"
 )
