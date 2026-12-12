@@ -159,3 +159,15 @@ These are workflow checks, not a claim that every possible input or deployment c
 ## Author
 
 Developed as an AI/ML engineering portfolio project.
+
+
+## 🚀 Live Demo
+
+**Try the deployed application here:**
+
+[Predictive Maintenance & Root-Cause Intelligence – Live App](https://predictive-maintenance-root-cause-intelligence-elrte9wag5au5ag.streamlit.app/)
+
+Explore three independent workflows:
+- NASA C-MAPSS – Remaining Useful Life and engine health analysis.
+- AI4I 2020 – Machine failure prediction.
+- Custom Industrial – Sensor-based anomaly analysis.
