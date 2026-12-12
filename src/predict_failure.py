@@ -120,8 +120,8 @@ def predict_failure(data):
 
     for i, failure_type in enumerate(FAILURE_TYPES):
         if failure_type in DISABLED_TYPES:
-            results[f"{failure_type}_Probability"] = np.nan
-            results[f"{failure_type}_Prediction"] = False
+            results[f"{failure_type}_Probability"] = None
+            results[f"{failure_type}_Prediction"] = None
             continue
 
         probabilities = type_probabilities[i][:, 1]
