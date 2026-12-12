@@ -6,6 +6,22 @@ import numpy as np
 import pandas as pd
 import pytest
 
+
+def create_sample_ai4i_data(rows=20):
+    """Create synthetic AI4I sensor data for portable tests."""
+    rng = np.random.default_rng(42)
+
+    air_temp = rng.uniform(295, 305, rows)
+
+    return pd.DataFrame({
+        "Type": rng.choice(["L", "M", "H"], rows),
+        "Air temperature [K]": air_temp,
+        "Process temperature [K]": air_temp + rng.uniform(8, 12, rows),
+        "Rotational speed [rpm]": rng.integers(1200, 2900, rows),
+        "Torque [Nm]": rng.uniform(10, 70, rows),
+        "Tool wear [min]": rng.integers(0, 251, rows)
+    })
+
 PROJECT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT / "src"))
 
@@ -51,7 +67,7 @@ def test_engine_health():
 def test_ai4i_failure_prediction():
     from predict_failure import predict_failure
 
-    data = pd.read_csv(Path(r"/content/drive/MyDrive/PredictiveMaintenance/data/raw/ai4i2020.csv"))
+    data = create_sample_ai4i_data(20)
     result = predict_failure(data.head(20))
 
     assert len(result) == 20
@@ -80,7 +96,7 @@ def test_custom_anomaly_detection():
 def test_unified_ai4i_report():
     from unified_pipeline import generate_machine_health_report
 
-    data = pd.read_csv(Path(r"/content/drive/MyDrive/PredictiveMaintenance/data/raw/ai4i2020.csv")).head(20)
+    data = create_sample_ai4i_data(20).head(20)
     report = generate_machine_health_report(ai4i_data=data)
 
     assert "failure_prediction" in report["analyses"]
