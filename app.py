@@ -606,13 +606,22 @@ with tab_custom:
         st.subheader("Prediction Results")
 
         custom_predictions = pd.DataFrame(
-            custom_result["prediction_preview"]
+            custom_result.get(
+                "prediction_results",
+                custom_result["prediction_preview"]
+            )
         )
 
         st.dataframe(
-            custom_predictions,
+            custom_predictions.head(1000),
             use_container_width=True
         )
+
+        if len(custom_predictions) > 1000:
+            st.caption(
+                f"Showing first 1,000 of {len(custom_predictions):,} "
+                "predictions. Download includes all records."
+            )
 
         custom_csv = custom_predictions.to_csv(
             index=False
@@ -648,7 +657,12 @@ with tab_report:
         analyses["failure_prediction"] = st.session_state.ai4i_analysis
 
     if st.session_state.custom_analysis is not None:
-        analyses["custom_industrial"] = st.session_state.custom_analysis
+        custom_summary = {
+            key: value
+            for key, value in st.session_state.custom_analysis.items()
+            if key != "prediction_results"
+        }
+        analyses["custom_industrial"] = custom_summary
 
     if not analyses:
         st.info(
